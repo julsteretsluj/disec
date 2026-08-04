@@ -3318,6 +3318,12 @@ body.payment-open {
   flex-direction: column;
   align-items: center;
   gap: 1.35rem;
+  padding: 1.25rem 1.1rem 1.35rem;
+  border-radius: 18px;
+  background: linear-gradient(180deg, #e8eef5 0%, #d5dee9 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 16px 40px rgba(0, 0, 0, 0.35);
 }
 
 .trash-can-wrap {
@@ -3328,7 +3334,7 @@ body.payment-open {
 
 .trash-can-wrap.is-target {
   transform: scale(1.05);
-  filter: drop-shadow(0 0 20px rgba(148, 163, 184, 0.55));
+  filter: drop-shadow(0 0 18px rgba(30, 58, 95, 0.45));
 }
 
 .trash-can {
@@ -3337,7 +3343,7 @@ body.payment-open {
   display: block;
   pointer-events: none;
   user-select: none;
-  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.28));
 }
 
 .trash-gun {
@@ -3348,6 +3354,7 @@ body.payment-open {
   touch-action: none;
   user-select: none;
   transition: filter 0.2s ease, opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1.2, 0.36, 1);
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
 }
 
 .trash-gun.is-free {
