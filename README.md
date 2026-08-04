@@ -8,7 +8,7 @@ Matches the look of [seamun.com](https://seamun.com) and sibling portals (`unhrc
 
 - Agenda topics, 20 country allocations, Group 1 schedule (with UNHRC & Press Corps)
 - Placeholders for RoP, position paper portal, and chair report
-- Committee wheel + dove-of-peace access gate (same flow as other SEAMUN committee sites)
+- Committee wheel + drag-gun-into-trash access gate (same flow as other SEAMUN committee sites)
 - Links to official forms on seamun.com
 
 ## Local preview
@@ -17,7 +17,7 @@ Matches the look of [seamun.com](https://seamun.com) and sibling portals (`unhrc
 python3 -m http.server 8778
 ```
 
-Open `http://localhost:8778`. Use the wheel → Continue into DISEC → free the dove (or Skip) to enter the site.
+Open `http://localhost:8778`. Use the wheel → Continue into DISEC → drag the gun into the trash (or Skip) to enter the site.
 
 ## Deploy
 

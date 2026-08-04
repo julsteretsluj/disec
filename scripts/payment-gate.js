@@ -1,6 +1,6 @@
 /**
- * Access gate — drag the dove out of the cage; it then flies free.
- * Skip link also unlocks. Then reveals the main DISEC site UI.
+ * Access gate — drag the gun into the trash can to enter DISEC.
+ * Skip also unlocks. Then reveals the main DISEC site UI.
  */
 (function () {
   var gate = document.getElementById("payment-gate");
@@ -8,241 +8,205 @@
   if (!gate) return;
 
   var unlocked = false;
-  var freed = false;
-  var flying = false;
+  var deposited = false;
   var isDragging = false;
-  var doveEl = null;
-  var cageEl = null;
+  var gunEl = null;
+  var trashEl = null;
   var sceneEl = null;
-  var dragOffset = { x: 0, y: 0 };
-  var pos = null;
-  var vel = { x: 0, y: 0 };
-  var flyStartedAt = 0;
-  var rafId = 0;
-  var doveSize = { w: 96, h: 144 };
+  var dropZone = null;
+  var timers = [];
+
+  function clearTimers() {
+    timers.forEach(function (id) {
+      clearTimeout(id);
+    });
+    timers = [];
+  }
 
   function unlock() {
     if (unlocked) return;
     unlocked = true;
-    if (rafId) cancelAnimationFrame(rafId);
+    clearTimers();
     var msg = gate.querySelector("[data-pay-success]");
     if (msg) msg.hidden = false;
-    setTimeout(function () {
-      gate.hidden = true;
-      gate.setAttribute("aria-hidden", "true");
-      document.body.classList.remove("payment-open");
-      if (siteApp) {
-        siteApp.hidden = false;
-        siteApp.removeAttribute("aria-hidden");
-      }
-      window.scrollTo(0, 0);
-    }, 1100);
-  }
-
-  function cageRect() {
-    return cageEl ? cageEl.getBoundingClientRect() : null;
-  }
-
-  function doveCenter() {
-    if (!doveEl) return null;
-    var r = doveEl.getBoundingClientRect();
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
-  }
-
-  function isOutsideCage() {
-    var cage = cageRect();
-    var c = doveCenter();
-    if (!cage || !c) return false;
-    // Require the dove center to clear the cage interior (with a little padding)
-    var pad = 18;
-    return (
-      c.x < cage.left + pad ||
-      c.x > cage.right - pad ||
-      c.y < cage.top + pad ||
-      c.y > cage.bottom - pad
+    timers.push(
+      setTimeout(function () {
+        gate.hidden = true;
+        gate.setAttribute("aria-hidden", "true");
+        document.body.classList.remove("payment-open");
+        if (siteApp) {
+          siteApp.hidden = false;
+          siteApp.removeAttribute("aria-hidden");
+        }
+        window.scrollTo(0, 0);
+      }, 1200)
     );
   }
 
-  function placeDoveHome() {
-    if (!doveEl || !sceneEl) return;
-    doveEl.classList.remove("is-free", "is-dragging", "is-flying");
-    doveEl.style.left = "50%";
-    doveEl.style.top = "52%";
-    doveEl.style.transform = "translate(-50%, -50%)";
-    doveEl.style.zIndex = "1";
-    pos = null;
+  function placeGunHome() {
+    if (!gunEl || !sceneEl) return;
+    gunEl.classList.remove("is-dragging", "is-deposited", "is-free", "is-swallowed");
+    gunEl.style.position = "";
+    gunEl.style.left = "";
+    gunEl.style.top = "";
+    gunEl.style.transform = "";
+    gunEl.style.zIndex = "";
+    gunEl.style.right = "";
+    gunEl.style.bottom = "";
+    gunEl.style.margin = "";
+    gunEl.style.pointerEvents = "";
+    gunEl.style.opacity = "";
   }
 
-  function placeDoveAt(x, y) {
-    if (!doveEl) return;
-    doveEl.style.left = x + "px";
-    doveEl.style.top = y + "px";
-    doveEl.style.transform = "none";
+  function placeGunAt(x, y) {
+    if (!gunEl) return;
+    gunEl.style.left = x + "px";
+    gunEl.style.top = y + "px";
+    gunEl.style.right = "auto";
+    gunEl.style.bottom = "auto";
+    gunEl.style.margin = "0";
+    gunEl.style.transform = "none";
   }
 
-  function startFlying() {
-    if (flying || unlocked) return;
-    freed = true;
-    flying = true;
-    doveEl.classList.add("is-free", "is-flying");
-    doveEl.classList.remove("is-dragging");
-    doveEl.style.zIndex = "20";
+  function placeGunOnCursor(clientX, clientY) {
+    if (!gunEl) return;
+    var w = gunEl.offsetWidth || 160;
+    var h = gunEl.offsetHeight || 90;
+    placeGunAt(clientX - w / 2, clientY - h / 2);
+  }
 
-    var r = doveEl.getBoundingClientRect();
-    pos = { x: r.left, y: r.top };
-    placeDoveAt(pos.x, pos.y);
+  function gunCenter() {
+    if (!gunEl) return null;
+    var r = gunEl.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
 
-    // Launch with a strong random velocity
-    var angle = Math.random() * Math.PI * 2;
-    var speed = 11 + Math.random() * 7;
-    vel = { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed };
-    flyStartedAt = performance.now();
+  function isOverTrash() {
+    var zone = dropZone || trashEl;
+    if (!zone) return false;
+    var c = gunCenter();
+    if (!c) return false;
+    var r = zone.getBoundingClientRect();
+    // Aim for the open mouth of the can (upper half, inset sides)
+    var padX = r.width * 0.12;
+    var mouthTop = r.top + r.height * 0.02;
+    var mouthBottom = r.top + r.height * 0.55;
+    return (
+      c.x >= r.left + padX &&
+      c.x <= r.right - padX &&
+      c.y >= mouthTop &&
+      c.y <= mouthBottom
+    );
+  }
+
+  function depositGun() {
+    if (deposited || unlocked) return;
+    deposited = true;
+    isDragging = false;
 
     var hint = gate.querySelector("[data-pay-hint]");
-    if (hint) hint.textContent = "The dove is free — flying…";
+    if (hint) hint.textContent = "Weapon disposed — entering DISEC…";
 
-    function tick(now) {
-      if (!flying || unlocked) return;
+    gunEl.classList.remove("is-dragging");
+    gunEl.classList.add("is-deposited");
 
-      // Occasional sharp direction changes (bird-like)
-      if (Math.random() < 0.08) {
-        var turn = (Math.random() - 0.5) * 1.4;
-        var cos = Math.cos(turn);
-        var sin = Math.sin(turn);
-        var nx = vel.x * cos - vel.y * sin;
-        var ny = vel.x * sin + vel.y * cos;
-        vel.x = nx;
-        vel.y = ny;
-      }
+    var trash = trashEl.getBoundingClientRect();
+    var targetX = trash.left + trash.width * 0.5 - gunEl.offsetWidth * 0.5;
+    var targetY = trash.top + trash.height * 0.18 - gunEl.offsetHeight * 0.5;
+    gunEl.style.position = "fixed";
+    gunEl.style.left = targetX + "px";
+    gunEl.style.top = targetY + "px";
+    gunEl.style.zIndex = "5";
 
-      // Nudge / accelerate randomly
-      vel.x += (Math.random() - 0.5) * 1.6;
-      vel.y += (Math.random() - 0.5) * 1.6;
+    timers.push(
+      setTimeout(function () {
+        gunEl.classList.add("is-swallowed");
+      }, 80)
+    );
 
-      // Keep speed in a lively range
-      var sp = Math.hypot(vel.x, vel.y) || 1;
-      var minSp = 9;
-      var maxSp = 22;
-      if (sp < minSp) {
-        vel.x = (vel.x / sp) * minSp;
-        vel.y = (vel.y / sp) * minSp;
-      } else if (sp > maxSp) {
-        vel.x = (vel.x / sp) * maxSp;
-        vel.y = (vel.y / sp) * maxSp;
-      }
-
-      pos.x += vel.x;
-      pos.y += vel.y;
-
-      var maxX = window.innerWidth - doveSize.w;
-      var maxY = window.innerHeight - doveSize.h;
-      if (pos.x < 0) {
-        pos.x = 0;
-        vel.x = Math.abs(vel.x) * (0.9 + Math.random() * 0.3);
-      } else if (pos.x > maxX) {
-        pos.x = maxX;
-        vel.x = -Math.abs(vel.x) * (0.9 + Math.random() * 0.3);
-      }
-      if (pos.y < 0) {
-        pos.y = 0;
-        vel.y = Math.abs(vel.y) * (0.9 + Math.random() * 0.3);
-      } else if (pos.y > maxY) {
-        pos.y = maxY;
-        vel.y = -Math.abs(vel.y) * (0.9 + Math.random() * 0.3);
-      }
-
-      // Face flight direction lightly
-      var flip = vel.x < 0 ? -1 : 1;
-      doveEl.style.left = pos.x + "px";
-      doveEl.style.top = pos.y + "px";
-      doveEl.style.transform = "scaleX(" + flip + ") rotate(" + vel.x * 0.6 + "deg)";
-
-      if (now - flyStartedAt > 2600) {
+    timers.push(
+      setTimeout(function () {
         unlock();
-        return;
-      }
-      rafId = requestAnimationFrame(tick);
-    }
-
-    rafId = requestAnimationFrame(tick);
+      }, 900)
+    );
   }
 
   function render() {
-    if (rafId) cancelAnimationFrame(rafId);
-    flying = false;
-    freed = false;
+    clearTimers();
+    deposited = false;
     isDragging = false;
-    pos = null;
 
     gate.innerHTML =
-      '<div class="gate-screen payment-screen cage-screen" role="dialog" aria-labelledby="gate-title" aria-describedby="gate-desc">' +
+      '<div class="gate-screen payment-screen trash-screen" role="dialog" aria-labelledby="gate-title" aria-describedby="gate-desc">' +
       '<h2 id="gate-title">Delegate access</h2>' +
-      '<p id="gate-desc" class="payment-desc">Free the dove of peace — drag it out of the cage.</p>' +
-      '<p class="payment-placeholder-note">Placeholder access gate — will be replaced with the real system later.</p>' +
-      '<div class="cage-scene" data-scene>' +
-      '<div class="cage-dove" data-dove role="img" aria-label="Dove of peace — drag out of the cage">' +
-      '<img src="assets/gate/dove.png?v=20260804a" alt="" draggable="false">' +
+      '<p id="gate-desc" class="payment-desc">Drag the gun into the trash to enter the DISEC committee portal.</p>' +
+      '<div class="trash-scene" data-scene>' +
+      '<div class="trash-can-wrap" data-drop-zone>' +
+      '<img class="trash-can" data-trash src="assets/gate/trash.png?v=20260804a" alt="Trash can" draggable="false">' +
       "</div>" +
-      '<img class="cage-bars" data-cage src="assets/gate/cage.png?v=20260804a" alt="Birdcage" draggable="false">' +
+      '<div class="trash-gun" data-gun role="img" aria-label="Gun — drag into the trash" tabindex="0">' +
+      '<img src="assets/gate/gun.png?v=20260804a" alt="" draggable="false">' +
       "</div>" +
-      '<p class="payment-hint" data-pay-hint>Drag the dove out of the cage to continue</p>' +
-      '<p class="payment-success" data-pay-success hidden>The dove is free. Welcome to DISEC.</p>' +
-      '<button type="button" class="payment-skip" data-skip>Skip — enter without freeing the dove</button>' +
+      "</div>" +
+      '<p class="payment-hint" data-pay-hint>Drag the gun into the trash to continue</p>' +
+      '<p class="payment-success" data-pay-success hidden>Disposed. Welcome to DISEC.</p>' +
+      '<button type="button" class="payment-skip" data-skip>Skip — enter without disposing</button>' +
       "</div>";
 
-    doveEl = gate.querySelector("[data-dove]");
-    cageEl = gate.querySelector("[data-cage]");
+    gunEl = gate.querySelector("[data-gun]");
+    trashEl = gate.querySelector("[data-trash]");
+    dropZone = gate.querySelector("[data-drop-zone]");
     sceneEl = gate.querySelector("[data-scene]");
-    placeDoveHome();
-
-    // Measure dove after image load
-    var img = doveEl.querySelector("img");
-    function measure() {
-      var r = doveEl.getBoundingClientRect();
-      doveSize = { w: r.width || 96, h: r.height || 144 };
-    }
-    if (img.complete) measure();
-    else img.addEventListener("load", measure);
+    placeGunHome();
 
     gate.querySelector("[data-skip]").addEventListener("click", function () {
-      if (rafId) cancelAnimationFrame(rafId);
+      clearTimers();
       unlock();
     });
 
-    doveEl.addEventListener("pointerdown", function (e) {
-      if (flying || unlocked) return;
+    gunEl.addEventListener("pointerdown", function (e) {
+      if (deposited || unlocked) return;
       e.preventDefault();
       isDragging = true;
-      doveEl.classList.add("is-dragging", "is-free");
-      doveEl.style.zIndex = "20";
-      var r = doveEl.getBoundingClientRect();
-      dragOffset = { x: e.clientX - r.left, y: e.clientY - r.top };
-      pos = { x: r.left, y: r.top };
-      placeDoveAt(pos.x, pos.y);
+      gunEl.classList.add("is-dragging", "is-free");
+      gunEl.style.position = "fixed";
+      gunEl.style.zIndex = "30";
+      placeGunOnCursor(e.clientX, e.clientY);
       try {
-        doveEl.setPointerCapture(e.pointerId);
+        gunEl.setPointerCapture(e.pointerId);
       } catch (err) {}
     });
 
-    doveEl.addEventListener("pointermove", function (e) {
-      if (!isDragging || flying) return;
-      pos = { x: e.clientX - dragOffset.x, y: e.clientY - dragOffset.y };
-      placeDoveAt(pos.x, pos.y);
+    gunEl.addEventListener("pointermove", function (e) {
+      if (!isDragging || deposited) return;
+      placeGunOnCursor(e.clientX, e.clientY);
+      if (dropZone) {
+        dropZone.classList.toggle("is-target", isOverTrash());
+      }
     });
 
     function endDrag() {
       if (!isDragging) return;
       isDragging = false;
-      doveEl.classList.remove("is-dragging");
-      if (isOutsideCage()) {
-        startFlying();
+      gunEl.classList.remove("is-dragging");
+      if (dropZone) dropZone.classList.remove("is-target");
+      if (isOverTrash()) {
+        depositGun();
       } else {
-        placeDoveHome();
+        placeGunHome();
       }
     }
 
-    doveEl.addEventListener("pointerup", endDrag);
-    doveEl.addEventListener("pointercancel", endDrag);
+    gunEl.addEventListener("pointerup", endDrag);
+    gunEl.addEventListener("pointercancel", endDrag);
+
+    gunEl.addEventListener("keydown", function (e) {
+      if (deposited || unlocked) return;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        depositGun();
+      }
+    });
   }
 
   window.addEventListener("disec:show-payment", function () {

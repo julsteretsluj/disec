@@ -3304,60 +3304,75 @@ body.payment-open {
   font-size: 0.75rem;
 }
 
-.cage-screen .payment-desc {
-  max-width: 26rem;
+/* Gun → trash gate (DISEC) */
+.trash-screen .payment-desc {
+  max-width: 28rem;
 }
 
-.cage-scene {
+.trash-scene {
   position: relative;
-  margin-top: 1.75rem;
-  width: min(72vw, 320px);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
+  margin-top: 1.5rem;
+  width: min(90vw, 400px);
+  min-height: 320px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.35rem;
 }
 
-.cage-bars {
+.trash-can-wrap {
   position: relative;
-  z-index: 2;
+  width: min(42vw, 180px);
+  transition: transform 0.2s var(--ease-out), filter 0.2s var(--ease-out);
+}
+
+.trash-can-wrap.is-target {
+  transform: scale(1.05);
+  filter: drop-shadow(0 0 20px rgba(148, 163, 184, 0.55));
+}
+
+.trash-can {
   width: 100%;
   height: auto;
   display: block;
   pointer-events: none;
   user-select: none;
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.35));
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.45));
 }
 
-.cage-dove {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 54%;
-  width: clamp(56px, 16vw, 84px);
-  transform: translate(-50%, -50%);
+.trash-gun {
+  position: relative;
+  z-index: 3;
+  width: clamp(140px, 38vw, 200px);
   cursor: grab;
   touch-action: none;
   user-select: none;
-  transition: filter 0.2s ease;
+  transition: filter 0.2s ease, opacity 0.35s ease, transform 0.45s cubic-bezier(0.22, 1.2, 0.36, 1);
 }
 
-.cage-dove.is-free {
+.trash-gun.is-free {
   position: fixed;
 }
 
-.cage-dove.is-dragging {
+.trash-gun.is-dragging {
   cursor: grabbing;
-  z-index: 20 !important;
+  z-index: 30 !important;
   filter: drop-shadow(0 14px 22px rgba(0, 0, 0, 0.55));
+  transition: none;
 }
 
-.cage-dove.is-flying {
-  z-index: 20 !important;
+.trash-gun.is-deposited {
   pointer-events: none;
-  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.4));
+  cursor: default;
 }
 
-.cage-dove img {
+.trash-gun.is-swallowed {
+  opacity: 0;
+  transform: scale(0.28) translateY(36px) rotate(-18deg) !important;
+  filter: none;
+}
+
+.trash-gun img {
   width: 100%;
   height: auto;
   display: block;
@@ -3400,8 +3415,12 @@ body.payment-open {
     transform-origin: center center;
   }
 
-  .cage-scene {
-    width: min(80vw, 300px);
+  .trash-scene {
+    min-height: 280px;
+  }
+
+  .trash-can-wrap {
+    width: min(48vw, 150px);
   }
 
   .payment-hint {
